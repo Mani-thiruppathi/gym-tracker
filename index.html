@@ -192,7 +192,7 @@
 <body>
 
 <header class="hdr">
-  <div class="hdr-title">GYM</div>
+  <div class="hdr-title">Mani Gym</div>
   <input type="date" id="dateInp" class="date-inp" oninput="onDateChange(this.value)"/>
   <div class="sync-badge local" id="syncBadge">Local</div>
   <button class="gear-btn" onclick="openSettings()">⚙️</button>
@@ -208,6 +208,28 @@
 <!-- MAIN PAGE -->
 <div class="page" id="page"></div>
 <div id="toast"></div>
+
+<!-- ADD EXERCISE MODAL -->
+<div class="modal-ov" id="addExModal">
+  <div class="modal">
+    <div class="modal-title">Add Exercise</div>
+    <div class="fld-lbl">Exercise Name</div>
+    <input class="fld-inp" id="addExName" type="text" placeholder="e.g. Cable Fly Variation" autocomplete="off"/>
+    <div class="fld-lbl">Muscle Group</div>
+    <select class="fld-inp" id="addExGroup">
+      <option value="chest">Chest</option>
+      <option value="back">Back</option>
+      <option value="shoulders">Shoulders</option>
+      <option value="biceps">Biceps</option>
+      <option value="triceps">Triceps</option>
+      <option value="legs">Legs</option>
+      <option value="abs">Abs</option>
+      <option value="cardio">Cardio / HIIT / Warmup</option>
+    </select>
+    <button class="m-btn primary" onclick="confirmAddExercise()">Add Exercise</button>
+    <button class="m-btn secondary" onclick="closeAddExModal()">Cancel</button>
+  </div>
+</div>
 
 <!-- SETTINGS MODAL -->
 <div class="modal-ov" id="settingsModal">
@@ -249,6 +271,9 @@ const EXDATA = {
   'Pec Deck':                  {gif:'pec-deck.jpeg',   note:'Sit upright with your back flat against the pad and bring the handles together in front of your chest while maintaining a slight bend in your elbows.'},
   'Push-Up':                   {gif:'0662-I4hDWkc.gif',note:'Hands slightly wider than shoulder-width, body straight from head to heels. Lower chest to ground, elbows at ~45°. Push through palms. Engage core — don\'t let hips sag.'},
   'Dumbbell Bench Press':      {gif:'0289-SpYC0Kp.gif',note:'Lie flat on bench, dumbbells at chest level, palms forward. Press up until arms extended. Lower slowly to chest level. Full range of motion each rep.'},
+  'Dumbbell Fly':              {gif:'0308-yz9nUhF.gif',note:'Lie flat on bench, dumbbells above chest with slight bend in elbows. Open arms wide in arc until chest stretches. Bring back up squeezing chest. Keep the slight elbow bend throughout — think hugging a barrel.'},
+  'Incline Chest Press Machine':{gif:'1299-jHAnWmT.gif',note:'Adjust seat so handles are at upper-chest height. Press forward and up along the incline path. Targets upper chest like incline dumbbell press but with a fixed guided path — good for controlled volume.'},
+  'Seated Chest Press Machine':{gif:'0577-T0yTjgW.gif',note:'Sit upright, adjust seat so handles align with mid-chest. Press forward until arms extended, control the return. Guided path takes stabilizers out — great for isolating chest with heavy load safely.'},
   'Dumbbell Pullover':         {gif:'dumbbell-pullover.jpeg', note:'Lie across or flat on a bench with a slight bend in your elbows, lowering the dumbbell behind your head until you feel a deep stretch in your lats and chest before pulling it back over your chest.'},
   'Chest Dips':                {gif:'0251-9WTm7dq.gif',note:'Lean forward ~30° to target chest (upright = triceps). Lower until chest-level, elbows flared slightly out. Push back up.'},
   'Lat Pulldown':              {gif:'0150-eYnzaCm.gif',note:'Sit with knees under pads, slight arch in lower back, chest up. Pull bar to upper chest squeezing lats — don\'t pull to chin. Lead with elbows. Control the return slowly.'},
@@ -260,14 +285,24 @@ const EXDATA = {
   'Face Pull':                 {gif:'face-pull.jpeg',  note:'Set the rope attachment to upper-chest or eye height and pull the handles toward your forehead while driving your elbows high and outward.'},
   'Single Arm Dumbbell Row':   {gif:'0292-C0MA9bC.gif',note:'One knee and hand on bench. Pull dumbbell to hip, elbow close to body. Full stretch at bottom. Don\'t rotate torso — stay square. Squeeze lat at top.'},
   'Straight Arm Pulldown':     {gif:'straight-arm-pulldown.jpeg', note:'Hinge slightly at the hips with your core braced and sweep the bar down to your thighs while keeping your arms straight.'},
+  'Close-Grip Lat Pulldown':   {gif:'close-grip-lat.jpeg',note:'Same lat pulldown machine but with a close/narrow grip (v-bar or hands shoulder-width). Pull bar to upper chest, elbows drive down and in. Hits inner lats and teres major more than wide grip. Great complement to regular lat pulldown.'},
+  'Chin-Up':                   {gif:'1431-7OeHptV.gif',note:'Underhand grip (palms facing you), shoulder-width. Pull until chin clears bar. The underhand grip recruits biceps significantly more than pull-ups — great for arm and back combo. Full dead hang at bottom.'},
+  'Assisted Pull-Up':          {gif:'0017-kiJ4Z2K.gif',note:'Use the weight-assist machine to reduce your effective bodyweight. Set assistance weight (more assistance = easier). Pull until chin above bar, full stretch at bottom. Lower the assistance gradually over time as you build strength.'},
+  'Dumbbell Shrugs':           {gif:'0406-NJzBsGJ.gif',note:'Hold dumbbells at sides. Shrug shoulders straight up toward ears, hold 1 sec at top. Lower slowly. Don\'t roll shoulders — straight up and down only. Hits upper trapezius. Go heavy with slow, controlled reps.'},
+  'Back Extension':            {gif:'1314-qLpO4vV.gif',note:'Lock feet in a hyperextension bench, hips at the pad edge. Hinge at hips and lower torso down, then raise back to neutral — body straight, not hyperextended. Keep spine neutral throughout. Strengthens lower back and glutes.'},
   'Barbell Overhead Press':    {gif:'0091-kTbSH9h.gif',note:'Bar at shoulder level, grip just outside shoulders. Press overhead until arms locked. Brace core. Don\'t flare elbows too wide.'},
   'Dumbbell Shoulder Press':   {gif:'0361-84RyJf8.gif',note:'Seated or standing, dumbbells at shoulder level, palms forward. Press up until arms extended. Control descent to shoulder level.'},
   'Lateral Raise':             {gif:'0977-sTg7iys.gif',note:'Slight forward lean, arms slightly bent. Raise arms to shoulder height — no higher. Lead with elbows, not hands. Pinky slightly higher than thumb at top. Slow controlled descent — don\'t swing.'},
   'Front Raise':               {gif:'0978-TFA88iB.gif',note:'Hold barbell or dumbbells at thighs. Raise to shoulder height with straight arms. Control descent. Keep torso still. Hits anterior deltoid.'},
+  'Alternate Dumbbell Front Raise':{gif:'alt-db-front-raise.jpeg',note:'Raise one dumbbell at a time to shoulder height, alternating arms. Keeps time under tension on each shoulder independently. Slight bend in elbow, palm facing down at top. Control the descent — no swinging.'},
   'Rear Delt Fly':             {gif:'2292-mu5Guxt.gif',note:'Hinge forward ~90°. Arms slightly bent, raise out to sides until parallel to floor. Squeeze rear delts at top. Keep torso still. Light weight — these muscles are small.'},
   'Arnold Press':              {gif:'2137-Xy4jlWA.gif',note:'Start with palms facing you at shoulder level. As you press up, rotate so palms face forward at top. Reverse on the way down. Hits all three deltoid heads.'},
   'Upright Row':               {gif:'0120-UDlhcO8.gif',note:'Narrow overhand grip. Pull bar up close to body, elbows flare out and high. Bar reaches chin level. Control descent. Note: can cause shoulder impingement — use wider grip if pain.'},
   'Cable Lateral Raise':       {gif:'cable-lateral-raise.jpeg', note:'Stand sideways to a low pulley and raise your arm out to the side until it is parallel with the floor, avoiding shrugging your traps.'},
+  'Alternate Dumbbell Shoulder Press':{gif:null,note:'Press one dumbbell overhead at a time, alternating arms. Keeps core engaged for balance and allows a slight torso lean for a natural pressing arc. Each arm works independently — good for identifying and correcting imbalances between sides.'},
+  'Machine Shoulder Press':    {gif:'0603-67n3r98.gif',note:'Adjust seat so handles align with shoulder height. Press up until arms extended but don\'t lock out. Lower slowly to shoulder level. The fixed machine path reduces stabilizer demand — good for isolation and volume work.'},
+  'Shoulder External Rotation':{gif:'0235-FWdVhcW.gif',note:'Hold a light dumbbell or cable, elbow bent at 90°, upper arm pinned to side (or resting on a stability ball/knee). Rotate forearm outward away from body. Rotator cuff health exercise — critical for shoulder longevity. Use very light weight, slow and controlled.'},
+  'Reverse Pec Deck':          {gif:'reverse-pec-deck.jpeg',note:'Sit facing the pad on the pec deck machine (reverse position), adjust seat so handles are at shoulder height. Grip handles with arms extended. Pull arms back and out in a wide arc, squeezing rear delts at the end. Control the return. Hits posterior deltoids and rhomboids.'},
   'Barbell Curl':              {gif:'0031-25GPyDY.gif',note:'Shoulder-width underhand grip. Elbows pinned to sides. Curl to shoulders squeezing biceps. Fully extend at bottom. Don\'t swing or use back momentum.'},
   'Dumbbell Curl':             {gif:'0294-NbVPDMW.gif',note:'Palms up, curl to shoulders. Supinate (rotate) wrist at top for peak contraction. Full extension at bottom. Elbows stay stationary.'},
   'Hammer Curl':               {gif:'0165-HPlPoQA.gif',note:'Neutral grip (thumbs up). Curl across body or straight up. Hits brachialis and brachioradialis. Great for forearm thickness and overall arm size.'},
@@ -275,13 +310,17 @@ const EXDATA = {
   'Cable Curl':                {gif:'cable-curl.jpeg', note:'Keep your elbows pinned tightly to your sides and curl the handle upward against constant cable tension without swinging your torso.'},
   'Concentration Curl':        {gif:'0976-kmVVAfu.gif',note:'Seated, elbow braced on inner thigh. Curl dumbbell to shoulder. Pure isolation. Great finisher for peak contraction. Fully extend at bottom.'},
   'Incline Dumbbell Curl':     {gif:'0315-F3xgbjF.gif',note:'Lie back on incline bench (45–60°), arms hang straight. Curl up. Deeper stretch at the bottom than standing curls — great for long head of bicep.'},
-  'Tricep Pushdown':           {gif:'0241-gAwDzB3.gif',note:'Cable high, v-bar or rope. Elbows pinned to sides. Push down until arms straight, squeeze triceps. Control up. Only forearms move.'},
-  'Rope Pushdown':             {gif:'rope-pushdown.jpeg', note:'Lock your upper arms at your sides and extend your elbows downward, flaring the ends of the rope apart at the bottom for peak tricep contraction.'},
+  'EZ Bar Curl':               {gif:'0031-25GPyDY.gif',note:'Use the EZ-bar\'s angled grip — easier on wrists than a straight bar. Shoulder-width grip, elbows pinned to sides. Full curl to shoulders, fully extend at bottom. Control both directions. Great for consistent bicep loading.'},
+  'Zottman Curl':              {gif:'1672-sxY5Biu.gif',note:'Curl up with palms facing up. At the top, rotate so palms face down, then lower slowly in that reverse grip. The lowering phase hits brachialis and brachioradialis. Heavier load on lowering = great forearm and arm thickness builder.'},
+  'Alternate Dumbbell Curl':   {gif:'alt-db-curl.jpeg',note:'Curl one arm at a time, alternating sides. Supinate the wrist at the top of each rep for peak bicep contraction. Keeps focus on each arm independently. Same technique as dumbbell curl — no swinging, elbows stay stationary.'},
+  'V-Bar Pushdown':            {gif:'0241-gAwDzB3.gif',note:'Cable high, v-bar attachment. Elbows pinned to sides. Push down until arms straight, squeeze triceps. Control up. Only forearms move. The rigid bar keeps wrists neutral.'},
+  'Cable Rope Pushdown':       {gif:'rope-pushdown.jpeg', note:'Rope attachment, cable high. Elbows pinned to sides. Push down and flare rope ends apart at the bottom for peak contraction. The split flare gives extra range vs a bar.'},
   'Overhead Tricep Extension': {gif:'1722-1xHyxys.gif',note:'Cable rope behind head, elbows pointing forward. Extend arms overhead. Keep upper arms stationary and close to head. Hits long head of tricep which is often undertrained.'},
   'Skull Crushers':            {gif:'0060-h8LFzo9.gif',note:'Lie flat, barbell or EZ bar above chest. Lower bar to forehead by bending elbows — don\'t move upper arms. Press back up. Keep elbows pointing up at ceiling.'},
-  'Tricep Dips':               {gif:null,              note:'Upright torso to target triceps (lean forward = chest). Lower until upper arms parallel to floor. Press back. Keep elbows from flaring wide.'},
+  'Tricep Dips':               {gif:'tricep-dips.jpeg', note:'Upright torso to target triceps (lean forward = chest). Lower until upper arms parallel to floor. Press back. Keep elbows from flaring wide.'},
   'Close Grip Bench Press':    {gif:'0030-J6Dx1Mu.gif',note:'Shoulder-width grip on barbell. Lower to lower chest, elbows tucked. Press up. Closer grip than bench press shifts emphasis to triceps.'},
   'Tricep Kickback':           {gif:'1728-vvNjDJS.gif',note:'Hinge forward ~45°, upper arm parallel to floor. Extend arm back until straight, squeeze tricep. Return controlled. Upper arm stays still — only forearm moves.'},
+  'Reverse Grip Pushdown':     {gif:'reverse-grip-pushdown.jpeg',note:'Straight bar or EZ bar with underhand (supinated) grip. Elbows stay pinned to sides. Push down until arms straight. The reverse grip shifts emphasis to the lateral head of tricep and also works brachioradialis. Great for tricep balance.'},
   'Barbell Squat':             {gif:'0024-Y7YcmIJ.gif',note:'Bar across upper traps. Feet shoulder-width, toes slightly out. Brace core. Sit back and down, knees track over toes. Thighs parallel or below. Drive up through heels. Chest tall — don\'t round.'},
   'Leg Press':                 {gif:'2287-V07qpXy.gif',note:'Feet shoulder-width on platform. Lower until knees at 90°, don\'t let knees cave in. Press through heels. Don\'t lock knees at top. High feet = glutes/hams, low feet = quads.'},
   'Leg Extension':             {gif:'leg-extension.jpeg', note:'Align your knees with the machine\'s pivot point, brace against the handles, and extend your lower legs smoothly until your quads are fully contracted.'},
@@ -292,6 +331,13 @@ const EXDATA = {
   'Hip Thrust':                {gif:'hip-thrust.jpeg', note:'Rest your upper back against a bench with shins vertical at the top of the rep, driving through your heels to extend your hips fully.'},
   'Goblet Squat':              {gif:'goblet-squat.jpeg', note:'Hold a dumbbell or kettlebell tight against your chest, sit down between your knees with an upright torso, and drive back up through mid-foot.'},
   'Sumo Deadlift':             {gif:'0117-KgI0tqW.gif',note:'Wide stance, toes pointed out. Grip inside knees. Drive knees out as you pull. Shifts emphasis to inner thighs and glutes. Keep back flat.'},
+  'Seated Calf Raise':         {gif:'0088-ktsFQAZ.gif',note:'Sit on a calf raise machine, pads on lower thighs, balls of feet on the platform edge. Full stretch at the bottom, rise onto toes. The seated position changes the angle and shifts emphasis to the soleus — the deeper calf muscle. Targets a different part of the calf than standing raises.'},
+  'Hip Abductor':              {gif:'1427-mQ1tBXn.gif',note:'Sit in the hip abductor machine, legs on the inner pads. Push legs outward against resistance — slow and controlled. Control the return, don\'t let weight crash back. Targets outer glutes and hip abductors. Keep back flat against the pad.'},
+  'Hip Adductor':              {gif:'hip-adductor.jpeg',note:'Sit in the hip adductor machine, legs against the outer pads. Squeeze legs inward against resistance. Control the return slowly. Targets inner thighs (adductors). Keep torso upright and avoid rocking.'},
+  'Reverse Lunge':             {gif:null,note:'Step backward with one foot, lower back knee toward floor. Front thigh parallel to ground. Push off front foot to return. More knee-friendly than forward lunges. Keep torso upright and core braced throughout.'},
+  'Lying Leg Curl':            {gif:'0586-17lJ1kr.gif',note:'Lie face down on the leg curl machine, ankles under the pad. Curl heels toward glutes, squeeze hamstrings at top. Lower slowly to full extension. Keep hips pressed into the bench — don\'t let them lift.'},
+  'Hack Squat':                {gif:'0046-5VCj6iH.gif',note:'Feet shoulder-width on the platform, back against the pad. Unlock and lower until thighs are parallel or below, knees tracking over toes. Drive through heels back up. Good range of motion — controlled descent. Easier on lower back than barbell squats.'},
+  'Bulgarian Split Squat':     {gif:'bulgarian-split.jpeg',note:'Rear foot elevated on a bench, front foot far enough forward that front shin stays vertical at the bottom. Lower back knee toward floor, front thigh parallel. Push through front heel to stand. Great unilateral leg strength. Expect soreness — DOMS is intense at first.'},
   'Crunches':                  {gif:'0635-QUDd8WS.gif',note:'Hands behind head, knees bent. Curl shoulders up — don\'t sit all the way up. Exhale on way up. Keep lower back on floor. The movement is small. Don\'t pull on neck.'},
   'Plank':                     {gif:'2135-VBAWRPG.gif',note:'Forearms or hands, body perfectly straight. Squeeze abs, glutes, quads. Don\'t let hips sag or rise. Breathe normally. Quality over duration.'},
   'Leg Raise':                 {gif:'0620-WhuFnR7.gif',note:'Lying flat on bench, legs straight. Raise to 90° keeping legs together. Lower slowly without touching floor. Keep lower back pressed down — don\'t arch. Hits lower abs.'},
@@ -300,12 +346,19 @@ const EXDATA = {
   'Hanging Knee Raise':        {gif:'0011-03lzqwk.gif',note:'Hang from bar. Raise knees to chest squeezing abs. Control descent. Don\'t swing. Progress to straight leg raises when ready.'},
   'Ab Wheel Rollout':          {gif:'ab-wheel-rollout.jpeg', note:'Tuck your pelvis under and brace your core tightly as you roll forward, stopping before your lower back begins to sag.'},
   'Bicycle Crunch':            {gif:'0972-tZkGYZ9.gif',note:'Hands behind head. Bring opposite elbow to opposite knee in cycling motion. Extend other leg. Slow and controlled — feel oblique contraction each rep.'},
+  'Side Plank':                {gif:'3544-5VXmnV5.gif',note:'Lie on side, forearm on floor, elbow under shoulder. Stack feet or stagger for balance. Lift hips so body forms a straight line head to feet. Squeeze obliques and glutes. Hold without letting hips drop. Progress to adding hip dips when this becomes easy.'},
+  'Reverse Crunch':            {gif:'0873-RqOtqD7.gif',note:'Lie flat on back, hips and knees at 90°. Tilt pelvis to pull knees toward chest — it\'s a small curling movement, not a swing. Lower slowly. No momentum. Keep lower back pressed into floor throughout. Hits lower abs.'},
+  'Dead Bug':                  {gif:'0276-iny3m5y.gif',note:'Lie on back, arms straight up, knees at 90° over hips. Slowly lower opposite arm and leg toward floor without letting lower back arch off the floor. Return. The key is keeping the lower back completely flat — that\'s the entire exercise.'},
   'Treadmill':                 {gif:null,note:'Stand tall with a slight forward lean from the ankles — not from the waist. Look ahead, keep shoulders relaxed and arms swinging forward-back (not across body). Land with foot under your hip, not in front — overstriding causes heavy heel striking. Set 1% incline to simulate outdoor effort. Warm up 5 min walking, cool down 5 min. Never grip the side rails — it shifts weight off your legs and throws off your natural stride.'},
   'Stationary Cycling':        {gif:null,note:'Seat height: knee should have a 5–10° bend at the bottom of the pedal stroke. Hold handlebars lightly — no white-knuckling. Push down AND pull up for a smooth circular stroke rather than just stomping. Steady-state target: 70–80 RPM at moderate resistance. HIIT sprint: 90–110 RPM with low resistance. Strength climb: 50–60 RPM at high resistance. Avoid bobbing in the saddle — if you bounce, drop the resistance.'},
   'Elliptical Cross Trainer':  {gif:null,note:'Stand tall — head up, shoulders back and down, chest open. Engage your core throughout; don\'t lean on the handles or hunch over the console. Keep feet flat on the pedals and drive through your heels to activate glutes and hamstrings. Use the moving handles actively — push and pull with control, don\'t let them drag you. Avoid bouncing. Try pedaling backward occasionally to shift emphasis to hamstrings and glutes.'},
   'Lower Body Warmup':         {gif:null,note:''},
   'Upper Body Warmup':         {gif:null,note:''},
   'HIIT':                      {gif:null,note:''},
+  'Stair Climber':             {gif:null,note:'Step at a steady pace — don\'t lean on the handrails or rest your weight on them. Keep torso upright. Push through the full platform, don\'t just tap the top. Great low-impact cardio that also works glutes and quads. 20–30 min at moderate pace is an excellent steady-state session.'},
+  'Wall Push-Up':              {gif:'wall-push-up.jpeg',note:'Stand facing a wall, hands on wall at chest height, shoulder-width apart. Lean forward and bend elbows to bring chest toward wall, then push back. Great for shoulder warmup or as a beginner pressing movement. Adjust difficulty by moving feet further from the wall.'},
+  'Jump Rope':                 {gif:'2612-e1e76I2.gif',note:'Keep elbows close to sides, wrists doing the rotation — not shoulders. Land softly on the balls of your feet with slightly bent knees. Jump just high enough for the rope to pass — 1–2 inches off the ground. Great for cardio, coordination, and calf conditioning. Start with 30-sec intervals.'},
+  'Rowing Machine':            {gif:null,note:'Drive with legs first, then lean back slightly, then pull the handle to your lower ribs. Return in reverse: arms out, lean forward, then bend knees. Full leg extension on each stroke. Smooth, rhythmic pace — 20–26 strokes per minute for steady state. Hits back, legs, and arms in one movement.'},
 };
 
 // ── LIBRARY ──────────────────────────────────────────────
@@ -322,14 +375,14 @@ const GROUPS = [
 ];
 
 const LIBRARY = {
-  chest:    [{id:'bench-press',name:'Barbell Bench Press'},{id:'incline-db-press',name:'Incline Dumbbell Press'},{id:'decline-bench',name:'Decline Bench Press'},{id:'cable-fly',name:'Cable Fly'},{id:'pec-deck',name:'Pec Deck'},{id:'push-up',name:'Push-Up'},{id:'db-pullover',name:'Dumbbell Pullover'},{id:'chest-dips',name:'Chest Dips'}],
-  back:     [{id:'lat-pulldown',name:'Lat Pulldown'},{id:'cable-row',name:'Seated Cable Row'},{id:'bent-row',name:'Bent Over Barbell Row'},{id:'deadlift',name:'Deadlift'},{id:'tbar-row',name:'T-Bar Row'},{id:'pull-up',name:'Pull-Up'},{id:'face-pull',name:'Face Pull'},{id:'sa-row',name:'Single Arm Dumbbell Row'},{id:'str-arm-pull',name:'Straight Arm Pulldown'}],
-  shoulders:[{id:'bb-ohp',name:'Barbell Overhead Press'},{id:'db-shoulder-press',name:'Dumbbell Shoulder Press'},{id:'lateral-raise',name:'Lateral Raise'},{id:'front-raise',name:'Front Raise'},{id:'rear-delt-fly',name:'Rear Delt Fly'},{id:'arnold-press',name:'Arnold Press'},{id:'upright-row',name:'Upright Row'},{id:'cable-lateral-raise',name:'Cable Lateral Raise'}],
-  biceps:   [{id:'bb-curl',name:'Barbell Curl'},{id:'db-curl',name:'Dumbbell Curl'},{id:'hammer-curl',name:'Hammer Curl'},{id:'preacher-curl',name:'Preacher Curl'},{id:'cable-curl',name:'Cable Curl'},{id:'conc-curl',name:'Concentration Curl'},{id:'incline-db-curl',name:'Incline Dumbbell Curl'}],
-  triceps:  [{id:'tri-pushdown',name:'Tricep Pushdown'},{id:'rope-pushdown',name:'Rope Pushdown'},{id:'oh-tri-ext',name:'Overhead Tricep Extension'},{id:'skull-crusher',name:'Skull Crushers'},{id:'tri-dips',name:'Tricep Dips'},{id:'cg-bench',name:'Close Grip Bench Press'},{id:'tri-kickback',name:'Tricep Kickback'}],
-  legs:     [{id:'bb-squat',name:'Barbell Squat'},{id:'leg-press',name:'Leg Press'},{id:'leg-ext',name:'Leg Extension'},{id:'leg-curl',name:'Leg Curl'},{id:'rdl',name:'Romanian Deadlift'},{id:'lunges',name:'Walking Lunges'},{id:'calf-raise',name:'Standing Calf Raise'},{id:'hip-thrust',name:'Hip Thrust'},{id:'goblet-squat',name:'Goblet Squat'},{id:'sumo-dl',name:'Sumo Deadlift'}],
-  abs:      [{id:'crunches',name:'Crunches'},{id:'plank',name:'Plank'},{id:'leg-raise',name:'Leg Raise'},{id:'cable-crunch',name:'Cable Crunch'},{id:'russian-twist',name:'Russian Twist'},{id:'hanging-knee',name:'Hanging Knee Raise'},{id:'ab-wheel',name:'Ab Wheel Rollout'},{id:'bicycle-crunch',name:'Bicycle Crunch'},{id:'mountain-climbers',name:'Mountain Climbers'}],
-  cardio:   [{id:'treadmill',name:'Treadmill',isCardio:true},{id:'cycling',name:'Stationary Cycling',isCardio:true},{id:'elliptical',name:'Elliptical Cross Trainer',isCardio:true},{id:'lb-warmup',name:'Lower Body Warmup',isCardio:true},{id:'ub-warmup',name:'Upper Body Warmup',isCardio:true},{id:'hiit',name:'HIIT',isCardio:true}],
+  chest:    [{id:'bench-press',name:'Barbell Bench Press'},{id:'incline-db-press',name:'Incline Dumbbell Press'},{id:'incline-chest-machine',name:'Incline Chest Press Machine'},{id:'decline-bench',name:'Decline Bench Press'},{id:'db-bench-press',name:'Dumbbell Bench Press'},{id:'seated-chest-machine',name:'Seated Chest Press Machine'},{id:'db-fly',name:'Dumbbell Fly'},{id:'cable-fly',name:'Cable Fly'},{id:'pec-deck',name:'Pec Deck'},{id:'push-up',name:'Push-Up'},{id:'db-pullover',name:'Dumbbell Pullover'},{id:'chest-dips',name:'Chest Dips'}],
+  back:     [{id:'lat-pulldown',name:'Lat Pulldown'},{id:'cg-lat-pulldown',name:'Close-Grip Lat Pulldown'},{id:'cable-row',name:'Seated Cable Row'},{id:'bent-row',name:'Bent Over Barbell Row'},{id:'deadlift',name:'Deadlift'},{id:'tbar-row',name:'T-Bar Row'},{id:'pull-up',name:'Pull-Up'},{id:'chin-up',name:'Chin-Up'},{id:'assisted-pull-up',name:'Assisted Pull-Up'},{id:'face-pull',name:'Face Pull'},{id:'sa-row',name:'Single Arm Dumbbell Row'},{id:'str-arm-pull',name:'Straight Arm Pulldown'},{id:'db-shrugs',name:'Dumbbell Shrugs'},{id:'back-ext',name:'Back Extension'}],
+  shoulders:[{id:'bb-ohp',name:'Barbell Overhead Press'},{id:'db-shoulder-press',name:'Dumbbell Shoulder Press'},{id:'alt-db-shoulder-press',name:'Alternate Dumbbell Shoulder Press'},{id:'machine-shoulder-press',name:'Machine Shoulder Press'},{id:'lateral-raise',name:'Lateral Raise'},{id:'front-raise',name:'Front Raise'},{id:'alt-db-front-raise',name:'Alternate Dumbbell Front Raise'},{id:'rear-delt-fly',name:'Rear Delt Fly'},{id:'reverse-pec-deck',name:'Reverse Pec Deck'},{id:'shoulder-ext-rot',name:'Shoulder External Rotation'},{id:'arnold-press',name:'Arnold Press'},{id:'upright-row',name:'Upright Row'},{id:'cable-lateral-raise',name:'Cable Lateral Raise'}],
+  biceps:   [{id:'bb-curl',name:'Barbell Curl'},{id:'ez-bar-curl',name:'EZ Bar Curl'},{id:'db-curl',name:'Dumbbell Curl'},{id:'alt-db-curl',name:'Alternate Dumbbell Curl'},{id:'hammer-curl',name:'Hammer Curl'},{id:'zottman-curl',name:'Zottman Curl'},{id:'preacher-curl',name:'Preacher Curl'},{id:'cable-curl',name:'Cable Curl'},{id:'conc-curl',name:'Concentration Curl'},{id:'incline-db-curl',name:'Incline Dumbbell Curl'}],
+  triceps:  [{id:'vbar-pushdown',name:'V-Bar Pushdown'},{id:'rope-pushdown',name:'Cable Rope Pushdown'},{id:'rev-grip-pushdown',name:'Reverse Grip Pushdown'},{id:'oh-tri-ext',name:'Overhead Tricep Extension'},{id:'skull-crusher',name:'Skull Crushers'},{id:'tri-dips',name:'Tricep Dips'},{id:'cg-bench',name:'Close Grip Bench Press'},{id:'tri-kickback',name:'Tricep Kickback'}],
+  legs:     [{id:'bb-squat',name:'Barbell Squat'},{id:'hack-squat',name:'Hack Squat'},{id:'leg-press',name:'Leg Press'},{id:'leg-ext',name:'Leg Extension'},{id:'leg-curl',name:'Leg Curl'},{id:'lying-leg-curl',name:'Lying Leg Curl'},{id:'rdl',name:'Romanian Deadlift'},{id:'lunges',name:'Walking Lunges'},{id:'rev-lunge',name:'Reverse Lunge'},{id:'bulgarian-split',name:'Bulgarian Split Squat'},{id:'calf-raise',name:'Standing Calf Raise'},{id:'seated-calf-raise',name:'Seated Calf Raise'},{id:'hip-thrust',name:'Hip Thrust'},{id:'hip-abductor',name:'Hip Abductor'},{id:'hip-adductor',name:'Hip Adductor'},{id:'goblet-squat',name:'Goblet Squat'},{id:'sumo-dl',name:'Sumo Deadlift'}],
+  abs:      [{id:'crunches',name:'Crunches'},{id:'plank',name:'Plank'},{id:'side-plank',name:'Side Plank'},{id:'leg-raise',name:'Leg Raise'},{id:'reverse-crunch',name:'Reverse Crunch'},{id:'dead-bug',name:'Dead Bug'},{id:'cable-crunch',name:'Cable Crunch'},{id:'russian-twist',name:'Russian Twist'},{id:'hanging-knee',name:'Hanging Knee Raise'},{id:'ab-wheel',name:'Ab Wheel Rollout'},{id:'bicycle-crunch',name:'Bicycle Crunch'},{id:'mountain-climbers',name:'Mountain Climbers'}],
+  cardio:   [{id:'treadmill',name:'Treadmill',isCardio:true},{id:'cycling',name:'Stationary Cycling',isCardio:true},{id:'elliptical',name:'Elliptical Cross Trainer',isCardio:true},{id:'rowing-machine',name:'Rowing Machine',isCardio:true},{id:'stair-climber',name:'Stair Climber',isCardio:true},{id:'jump-rope',name:'Jump Rope',isCardio:true},{id:'wall-push-up',name:'Wall Push-Up',isCardio:true},{id:'lb-warmup',name:'Lower Body Warmup',isCardio:true},{id:'ub-warmup',name:'Upper Body Warmup',isCardio:true},{id:'hiit',name:'HIIT',isCardio:true}],
 };
 
 const MAX_NOTES = 3000;
@@ -778,14 +831,30 @@ function deleteEntry(index){
 }
 
 function addExercise(gid){
-  const name=prompt('Exercise name:');
-  if(!name||!name.trim())return;
+  document.getElementById('addExName').value='';
+  document.getElementById('addExGroup').value=gid||'chest';
+  document.getElementById('addExModal').style.display='flex';
+  setTimeout(()=>document.getElementById('addExName').focus(),100);
+}
+
+function closeAddExModal(){
+  document.getElementById('addExModal').style.display='none';
+}
+
+function confirmAddExercise(){
+  const name=document.getElementById('addExName').value.trim();
+  const gid=document.getElementById('addExGroup').value;
+  if(!name)return;
   const d=getDB();
   if(!d.userExercises[gid])d.userExercises[gid]=[];
-  const ex={id:'u-'+Date.now(),name:name.trim(),isUser:true};
+  const ex={id:'u-'+Date.now(),name,isUser:true};
   if(gid==='cardio')ex.isCardio=true;
   d.userExercises[gid].push(ex);saveDB(d);
-  if(openGroups.has(gid))document.getElementById('gbody-'+gid).innerHTML=renderExerciseList(gid);
+  closeAddExModal();
+  // open the group so user sees their new exercise
+  openGroups.add(gid);
+  renderPage();
+  showToast('Added "'+name+'" to '+groupLabel(gid));
 }
 
 function refreshToday(){
